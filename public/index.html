@@ -1,43 +1,401 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#000000" />
-    <meta
-      name="description"
-      content="Web site created using create-react-app"
-    />
-    <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
-    <!--
-      manifest.json provides metadata used when your web app is installed on a
-      user's mobile device or desktop. See https://developers.google.com/web/fundamentals/web-app-manifest/
-    -->
-    <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
-    <!--
-      Notice the use of %PUBLIC_URL% in the tags above.
-      It will be replaced with the URL of the `public` folder during the build.
-      Only files inside the `public` folder can be referenced from the HTML.
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Travel Planner & Itinerary Builder</title>
+  <style>
+    :root {
+      --accent: #0b84ff;
+      --accent-gradient: linear-gradient(135deg, #0b84ff, #5ac8fa);
+      --muted: #657786;
+      --bg: #f4f7fb;
+    }
 
-      Unlike "/favicon.ico" or "favicon.ico", "%PUBLIC_URL%/favicon.ico" will
-      work correctly both with client-side routing and a non-root public URL.
-      Learn how to configure a non-root public URL by running `npm run build`.
-    -->
-    <title>React App</title>
-  </head>
-  <body>
-    <noscript>You need to enable JavaScript to run this app.</noscript>
-    <div id="root"></div>
-    <!--
-      This HTML file is a template.
-      If you open it directly in the browser, you will see an empty page.
+    * { box-sizing: border-box; transition: all 0.2s ease; }
 
-      You can add webfonts, meta tags, or analytics to this file.
-      The build step will place the bundled scripts into the <body> tag.
+    body {
+      font-family: "Inter", system-ui, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      margin: 0;
+      color: #102a43;
+    }
 
-      To begin the development, run `npm start` or `yarn start`.
-      To create a production bundle, use `npm run build` or `yarn build`.
-    -->
-  </body>
+    /* Header */
+    header {
+      background: var(--accent-gradient);
+      padding: 18px 22px;
+      color: white;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(16, 42, 67, 0.2);
+    }
+    h1 { font-size: 20px; margin: 0; font-weight: 600; }
+    header .small { color: rgba(255,255,255,0.9); }
+
+    /* Layout */
+    .container { max-width: 1100px; margin: 26px auto; padding: 0 16px; }
+    .grid { display: grid; grid-template-columns: 1fr 380px; gap: 20px; }
+
+    /* Cards */
+    .card {
+      background: white;
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 6px 18px rgba(16, 42, 67, 0.08);
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(16,42,67,0.12); }
+
+    /* Labels & Inputs */
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input[type=text], input[type=date], textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #d9e2ec;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+    }
+    input:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(11,132,255,0.2);
+      outline: none;
+    }
+
+    /* Buttons */
+    button {
+      background: var(--accent-gradient);
+      color: white;
+      border: 0;
+      padding: 10px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    button:hover { opacity: 0.9; transform: translateY(-1px); }
+    button:active { transform: scale(0.97); }
+    .export { background: #fff; border: 1px solid #d9e2ec; color: var(--accent); }
+
+    /* Itinerary list */
+    ul.itinerary { list-style: none; padding: 0; margin: 0; }
+    li.item {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #eef4fb;
+      margin-bottom: 10px;
+      background: #fdfdfd;
+    }
+    li.item:nth-child(even) { background: #f8fbff; }
+    .item .meta { flex: 1; }
+
+    /* Map */
+    #map {
+      height: 320px;
+      width: 100%;
+      border-radius: 12px;
+      margin-top: 14px;
+      box-shadow: 0 4px 14px rgba(16,42,67,0.1);
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 18px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    footer strong { color: var(--accent); }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+      .container { padding: 12px; }
+    }
+  </style>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+</head>
+<body>
+  <header>
+    <div style="display:flex;align-items:center;gap:12px">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2 12l4-1 3 4 6-9 7 7" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h1>Travel Planner & Itinerary Builder</h1>
+    </div>
+    <div class="small">Plan smarter · Save time · Travel happier</div>
+  </header>
+
+  <main class="container">
+    <div class="grid">
+      <section class="card">
+        <h2 style="margin-top:0">Create / Add Stop</h2>
+        <div style="margin-bottom:10px">
+          <label>Destination (City / Place)</label>
+          <input type="text" id="dest" placeholder="e.g., Kyoto, Japan" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+          <div>
+            <label>Start date</label>
+            <input type="date" id="start" />
+          </div>
+          <div>
+            <label>End date</label>
+            <input type="date" id="end" />
+          </div>
+        </div>
+        <div style="margin-bottom:10px">
+          <label>Activities / Notes</label>
+          <textarea id="notes" rows="3" placeholder="Add things you'd like to do... e.g., temples, food, tours"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button id="addBtn">Add to Itinerary</button>
+          <button class="export" id="suggestBtn">Suggest route</button>
+          <div style="margin-left:auto" class="small">Stops: <span id="count">0</span></div>
+        </div>
+
+        <hr style="margin:14px 0;border:none;border-top:1px solid #f0f4f8">
+        <h3 style="margin:6px 0">Saved Itinerary</h3>
+        <ul class="itinerary" id="list"></ul>
+
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button id="exportJson">Export JSON</button>
+          <button id="printBtn">Print</button>
+          <button id="clearBtn" style="background:#ff6b6b">Clear</button>
+        </div>
+
+        <div id="map"></div>
+      </section>
+
+      <aside class="card">
+        <h3 style="margin-top:0">Itinerary Summary</h3>
+        <div class="small" id="summary">Add places to see a summary here.</div>
+
+        <hr style="margin:14px 0;border:none;border-top:1px solid #f0f4f8">
+        <h4>Quick Tips</h4>
+        <ul class="small">
+          <li>Group nearby activities to reduce travel time.</li>
+          <li>Keep buffer time for rest and transit.</li>
+          <li>Local experiences matter more than ticking boxes.</li>
+        </ul>
+
+        <hr style="margin:14px 0;border:none;border-top:1px solid #f0f4f8">
+        <h4>How to use</h4>
+        <ol class="small">
+          <li>Fill the form and click <b>Add to Itinerary</b>.</li>
+          <li>Reorder items by dragging (coming soon) or edit notes.</li>
+          <li>Export JSON or print your plan.</li>
+        </ol>
+      </aside>
+    </div>
+
+    <footer class="card" style="margin-top:18px">
+      <strong>Why this tool?</strong>
+      <p class="small">This single-page planner helps you collect trip stops, compare dates, keep notes, export, and visualize your itinerary on a map.</p>
+    </footer>
+  </main>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script>
+    const listEl = document.getElementById('list');
+const dest = document.getElementById('dest');
+const start = document.getElementById('start');
+const end = document.getElementById('end');
+const notes = document.getElementById('notes');
+const addBtn = document.getElementById('addBtn');
+const count = document.getElementById('count');
+const summary = document.getElementById('summary');
+
+let map = L.map('map').setView([20,0],2);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors'
+}).addTo(map);
+let markers = [];
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+async function load(){
+  try {
+    const response = await fetch('/api/itinerary');
+    if (!response.ok) throw new Error('Failed to load itinerary');
+    const data = await response.json();
+    render(data);
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+function render(data){
+  listEl.innerHTML='';
+  count.textContent=data.length;
+  markers.forEach(m=>map.removeLayer(m));
+  markers=[];
+  if(data.length===0){
+    summary.textContent='Add places to see a summary here.'; 
+    return;
+  }
+  const days = data.reduce((s,item)=>{
+    const sd=item.start||'';
+    const ed=item.end||'';
+    return s+(sd&&ed?((new Date(ed)-new Date(sd))/(1000*60*60*24)+1):0)
+  },0);
+
+  summary.innerHTML = `<div>Stops: <b>${data.length}</b></div><div>Planned days (approx): <b>${Math.max(0,days)}</b></div>`;
+
+  data.forEach(item=>{
+    const li=document.createElement('li');
+    li.className='item';
+    li.innerHTML=`
+      <div class="meta">
+        <div style="font-weight:600">${escapeHtml(item.dest||'Untitled')}</div>
+        <div class="small">${item.start||'—'} to ${item.end||'—'}</div>
+        <div class="small" style="margin-top:6px">${escapeHtml(item.notes||'')}</div>
+      </div>
+      <div class="controls"><div class="actions">
+        <button onclick="edit('${item.id}')">Edit</button>
+        <button onclick="removeItem('${item.id}')" style="background:#ff6b6b">Remove</button>
+      </div></div>`;
+    listEl.appendChild(li);
+
+    if(item.lat && item.lng){
+      const marker=L.marker([item.lat,item.lng]).addTo(map).bindPopup(`<b>${item.dest}</b><br>${item.start||''} - ${item.end||''}`);
+      markers.push(marker);
+    }
+  });
+
+  if(markers.length>0){
+    const group=L.featureGroup(markers);
+    map.fitBounds(group.getBounds().pad(0.2));
+  }
+}
+
+function escapeHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').slice(0,1000);
+}
+
+addBtn.addEventListener('click', async () => {
+  if(!dest.value.trim()){
+    alert('Please add a destination.');
+    return;
+  }
+  try {
+    const geoRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(dest.value.trim())}`);
+    const geoData = await geoRes.json();
+    let lat = null, lng = null;
+    if(geoData && geoData[0]){
+      lat = parseFloat(geoData[0].lat);
+      lng = parseFloat(geoData[0].lon);
+    }
+    const entry = {
+      id: uid(),
+      dest: dest.value.trim(),
+      start: start.value,
+      end: end.value,
+      notes: notes.value.trim(),
+      lat,
+      lng,
+    };
+    const res = await fetch('/api/itinerary', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entry),
+    });
+    if(!res.ok) throw new Error('Failed to add stop');
+    dest.value=''; start.value=''; end.value=''; notes.value='';
+    load();
+  } catch(err) {
+    console.error(err);
+    alert('Error adding stop');
+  }
+});
+
+window.removeItem = async function(id){
+  if (!confirm('Are you sure you want to remove this stop?')) return;
+  try {
+    const res = await fetch(`/api/itinerary/${id}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error('Failed to delete stop');
+    load();
+  } catch(err) {
+    console.error(err);
+    alert('Error removing stop');
+  }
+};
+
+window.edit = async function(id){
+  try {
+    const dataRes = await fetch('/api/itinerary');
+    const data = await dataRes.json();
+    const item = data.find(x => x.id === id);
+    if(!item) return;
+    const newDest = prompt('Destination', item.dest) || item.dest;
+    const newStart = prompt('Start date (YYYY-MM-DD)', item.start) || item.start;
+    const newEnd = prompt('End date (YYYY-MM-DD)', item.end) || item.end;
+    const newNotes = prompt('Notes', item.notes) || item.notes;
+
+    const updated = {...item, dest: newDest, start: newStart, end: newEnd, notes: newNotes};
+
+    const res = await fetch(`/api/itinerary/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updated),
+    });
+    if(!res.ok) throw new Error('Failed to update stop');
+    load();
+  } catch(err) {
+    console.error(err);
+    alert('Error editing stop');
+  }
+};
+
+document.getElementById('exportJson').addEventListener('click', async () => {
+  try {
+    const res = await fetch('/api/itinerary');
+    if(!res.ok) throw new Error('Failed to export');
+    const d = await res.json();
+    const blob = new Blob([JSON.stringify(d, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'itinerary.json'; a.click();
+    URL.revokeObjectURL(url);
+  } catch(err) {
+    console.error(err);
+    alert('Error exporting JSON');
+  }
+});
+
+document.getElementById('clearBtn').addEventListener('click', async () => {
+  if(!confirm('Clear saved itinerary?')) return;
+  try {
+    // Since backend uses in-memory store, just restart server to clear or add an API endpoint if needed
+    alert('Clear function currently requires server restart to clear data.');
+  } catch(err) {
+    console.error(err);
+  }
+});
+
+document.getElementById('printBtn').addEventListener('click', async () => {
+  try {
+    const res = await fetch('/api/itinerary');
+    if(!res.ok) throw new Error('Failed to print');
+    const data = await res.json();
+    const w = window.open('','_blank');
+    w.document.write('<html><head><title>Itinerary</title></head><body>');
+    w.document.write('<h1>Your Itinerary</h1>');
+    data.forEach(i => {
+      w.document.write(`<h3>${i.dest}</h3><div>${i.start||''} — ${i.end||''}</div><div>${i.notes||''}</div><hr>`);
+    });
+    w.document.write('</body></html>');
+    w.document.close();
+    w.print();
+  } catch(err) {
+    console.error(err);
+    alert('Error printing itinerary');
+  }
+});
+
+load();
+
+  </script>
+</body>
 </html>
